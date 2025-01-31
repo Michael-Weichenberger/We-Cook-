@@ -1,0 +1,30 @@
+<resources>
+    <string name="app_name">WECOOK</string>
+    <!-- TODO: Remove or change this placeholder text -->
+    <string name="hello_blank_fragment">Hello blank fragment</string>
+    <string name="suche">Suche</string>
+    <string name="wecook">WECOOK</string>
+    <string name="registrieren">Registrieren</string>
+    <string name="anmelden">Anmelden</string>
+    <string name="logo">Logo</string>
+    <string name="recipe_title">Recipe Title</string>
+    <string name="important_ingredients">Important Ingredients</string>
+    <string name="recipe_instructions">Recipe Instructions</string>
+    <string name="WECOOK">WECOOK</string>
+    <string name="add_to_favorites">Add to Favorites</string>
+    <string name="alternative">Alternative</string>
+    <string name="sign_in">Sign In</string>
+    <string name="e_mail">E-mail</string>
+    <string name="passwort">Passwort</string>
+    <string name="back">Back</string>
+    <string name="jokes">Jokes</string>
+    <string name="hello_user">Hello User</string>
+    <string name="search">Search</string>
+    <string name="WECOOK1">WECOOK</string>
+    <string name="back1">Back</string>
+    <string name="passwort1">Passwort</string>
+    <string name="sign_in1">Sign In</string>
+    <string name="register">Register</string>
+    <string name="sign_in2">Sign In</string>
+    <string name="rezepttitel">Rezepttitel</string>
+</resources>
