@@ -1,0 +1,15 @@
+*.iml
+.gradle
+.idea
+.kotlin
+local.properties
+.DS_Store
+build
+/captures
+.externalNativeBuild
+.cxx
+
+# Signaturschlüssel bleiben auf dem eigenen Rechner
+keystore.properties
+*.jks
+*.keystore

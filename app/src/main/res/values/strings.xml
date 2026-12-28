@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WeCook</string>
+
+    <string name="nav_discover">Entdecken</string>
+    <string name="nav_favorites">Favoriten</string>
+
+    <string name="discover_title">Was kochst du heute?</string>
+    <string name="discover_subtitle">Such dir ein Gericht aus oder nimm, was der Zufall auftischt.</string>
+    <string name="discover_search_hint">Gericht suchen, z. B. Curry</string>
+    <string name="discover_clear_search">Suchtext löschen</string>
+    <string name="discover_suggestions">Zum Stöbern</string>
+    <string name="discover_results">Treffer</string>
+    <string name="discover_empty_title">Nichts gefunden</string>
+    <string name="discover_empty_body">Die Rezepte tragen englische Namen. Versuch es mit einem anderen Begriff, zum Beispiel "soup" oder "chicken".</string>
+    <string name="discover_highlight">Zufallsfund</string>
+    <string name="discover_highlight_next">Anderen Zufallsfund zeigen</string>
+    <plurals name="recipe_count">
+        <item quantity="one">%1$d Rezept</item>
+        <item quantity="other">%1$d Rezepte</item>
+    </plurals>
+
+    <string name="category_beef">Rind</string>
+    <string name="category_chicken">Hähnchen</string>
+    <string name="category_dessert">Dessert</string>
+    <string name="category_lamb">Lamm</string>
+    <string name="category_miscellaneous">Gemischtes</string>
+    <string name="category_pasta">Pasta</string>
+    <string name="category_pork">Schwein</string>
+    <string name="category_seafood">Fisch</string>
+    <string name="category_side">Beilagen</string>
+    <string name="category_starter">Vorspeisen</string>
+    <string name="category_vegan">Vegan</string>
+    <string name="category_vegetarian">Vegetarisch</string>
+    <string name="category_breakfast">Frühstück</string>
+    <string name="category_goat">Ziege</string>
+
+    <string name="detail_back">Zurück</string>
+    <string name="detail_add_favorite">Als Favorit speichern</string>
+    <string name="detail_remove_favorite">Aus Favoriten entfernen</string>
+    <string name="detail_ingredients">Zutaten</string>
+    <string name="detail_ingredients_hint">Tippe an, was schon bereitsteht.</string>
+    <string name="detail_steps">Zubereitung</string>
+    <string name="detail_no_ingredients">Für dieses Rezept sind keine Zutaten hinterlegt.</string>
+    <string name="detail_no_steps">Für dieses Rezept ist keine Anleitung hinterlegt.</string>
+    <string name="detail_open_source">Originalrezept öffnen</string>
+    <string name="detail_open_video">Video ansehen</string>
+    <plurals name="detail_ingredient_count">
+        <item quantity="one">%1$d Zutat</item>
+        <item quantity="other">%1$d Zutaten</item>
+    </plurals>
+    <plurals name="detail_step_count">
+        <item quantity="one">%1$d Schritt</item>
+        <item quantity="other">%1$d Schritte</item>
+    </plurals>
+    <string name="detail_saved">Als Favorit gespeichert</string>
+    <string name="detail_removed">Aus Favoriten entfernt</string>
+
+    <string name="favorites_title">Favoriten</string>
+    <string name="favorites_empty_title">Noch keine Favoriten</string>
+    <string name="favorites_empty_body">Tippe bei einem Rezept auf das Herz. Gespeicherte Rezepte kannst du auch ohne Internet lesen.</string>
+    <string name="favorites_empty_action">Rezepte entdecken</string>
+    <string name="favorites_remove">%1$s aus Favoriten entfernen</string>
+    <string name="favorites_removed">%1$s entfernt</string>
+    <string name="favorites_undo">Rückgängig</string>
+
+    <string name="error_title">Das hat nicht geklappt</string>
+    <string name="error_no_connection">Keine Verbindung. Prüfe dein Internet und versuch es noch einmal.</string>
+    <string name="error_not_found">Dieses Rezept gibt es nicht mehr.</string>
+    <string name="error_unknown">Der Rezeptdienst hat unerwartet geantwortet. Versuch es später noch einmal.</string>
+    <string name="action_retry">Noch einmal versuchen</string>
+</resources>

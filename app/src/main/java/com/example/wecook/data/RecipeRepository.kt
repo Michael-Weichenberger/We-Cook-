@@ -1,0 +1,91 @@
+package com.example.wecook.data
+
+import com.example.wecook.data.local.FavoriteDao
+import com.example.wecook.data.model.Category
+import com.example.wecook.data.model.ErrorKind
+import com.example.wecook.data.model.RecipeDetail
+import com.example.wecook.data.model.RecipeException
+import com.example.wecook.data.model.RecipeSummary
+import com.example.wecook.data.remote.MealDbApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.SerializationException
+import retrofit2.HttpException
+import java.io.IOException
+
+/** Einziger Zugang der Oberfläche zu Rezepten. Netzfehler kommen als [RecipeException] an. */
+interface RecipeRepository {
+    val favorites: Flow<List<RecipeSummary>>
+
+    fun isFavorite(id: Int): Flow<Boolean>
+
+    suspend fun categories(): List<Category>
+
+    /**
+     * Mit Suchtext: Rezepte, deren Name passt. Sonst mit Kategorie: deren Rezepte.
+     * Ohne beides: eine gemischte Auswahl. TheMealDB kann Suche und Kategorie nicht verbinden.
+     */
+    suspend fun recipes(query: String, category: String?): List<RecipeSummary>
+
+    suspend fun randomRecipe(): RecipeSummary
+
+    /** Lädt ein Rezept. Gespeicherte Favoriten kommen ohne Netz vom Gerät. */
+    suspend fun recipe(id: Int): RecipeDetail
+
+    suspend fun addFavorite(recipe: RecipeDetail)
+
+    suspend fun removeFavorite(id: Int)
+}
+
+class DefaultRecipeRepository(
+    private val api: MealDbApi,
+    private val favoriteDao: FavoriteDao,
+    private val now: () -> Long = System::currentTimeMillis,
+) : RecipeRepository {
+
+    override val favorites: Flow<List<RecipeSummary>> =
+        favoriteDao.observeAll().map { entities -> entities.map { it.toSummary() } }
+
+    override fun isFavorite(id: Int): Flow<Boolean> = favoriteDao.observeIsFavorite(id)
+
+    override suspend fun categories(): List<Category> =
+        remote { api.categories() }.categories.mapNotNull { it.toDomain() }
+
+    override suspend fun recipes(query: String, category: String?): List<RecipeSummary> {
+        val text = query.trim()
+        val meals = when {
+            text.isNotEmpty() -> remote { api.search(text) }.meals.orEmpty().mapNotNull { it.toRecipeSummary() }
+            category != null -> remote { api.byCategory(category) }.meals.orEmpty().mapNotNull { it.toRecipeSummary(category) }
+            else -> remote { api.search("") }.meals.orEmpty().mapNotNull { it.toRecipeSummary() }
+        }
+        return meals.distinctBy { it.id }
+    }
+
+    override suspend fun randomRecipe(): RecipeSummary =
+        remote { api.random() }.meals?.firstOrNull()?.toRecipeSummary()
+            ?: throw RecipeException(ErrorKind.NOT_FOUND)
+
+    override suspend fun recipe(id: Int): RecipeDetail {
+        favoriteDao.findById(id)?.let { return it.toDetail() }
+        return remote { api.lookup(id) }.meals?.firstOrNull()?.toRecipeDetail()
+            ?: throw RecipeException(ErrorKind.NOT_FOUND)
+    }
+
+    override suspend fun addFavorite(recipe: RecipeDetail) {
+        favoriteDao.insert(recipe.toEntity(savedAt = now()))
+    }
+
+    override suspend fun removeFavorite(id: Int) {
+        favoriteDao.deleteById(id)
+    }
+
+    private suspend fun <T> remote(call: suspend () -> T): T = try {
+        call()
+    } catch (e: HttpException) {
+        throw RecipeException(if (e.code() == 404) ErrorKind.NOT_FOUND else ErrorKind.UNKNOWN, e)
+    } catch (e: IOException) {
+        throw RecipeException(ErrorKind.NO_CONNECTION, e)
+    } catch (e: SerializationException) {
+        throw RecipeException(ErrorKind.UNKNOWN, e)
+    }
+}
