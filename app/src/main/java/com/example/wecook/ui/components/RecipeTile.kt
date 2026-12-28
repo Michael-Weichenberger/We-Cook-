@@ -1,6 +1,8 @@
 package com.example.wecook.ui.components
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -16,14 +18,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -87,17 +94,32 @@ fun PhotoButton(
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    highlighted: Boolean = false,
 ) {
+    // Das Symbol springt kurz auf, wenn der Knopf seinen Zustand wechselt.
+    val scale by animateFloatAsState(
+        targetValue = if (highlighted) 1.12f else 1f,
+        animationSpec = spring(dampingRatio = 0.35f, stiffness = 380f),
+        label = "icon",
+    )
     Surface(
         onClick = onClick,
         modifier = modifier.size(48.dp),
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        shadowElevation = 2.dp,
+        color = MaterialTheme.colorScheme.background.copy(alpha = 0.94f),
+        contentColor = if (highlighted) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurface,
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = contentDescription, modifier = Modifier.size(22.dp))
+            Icon(
+                icon,
+                contentDescription = contentDescription,
+                modifier = Modifier
+                    .size(22.dp)
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                    },
+            )
         }
     }
 }
@@ -116,14 +138,14 @@ fun RecipeTile(
 ) {
     Column(
         modifier = modifier
-            .clip(MaterialTheme.shapes.large)
+            .clip(MaterialTheme.shapes.small)
             .clickable(onClick = onClick),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(photoAspectRatio)
-                .clip(MaterialTheme.shapes.large)
+                .clip(MaterialTheme.shapes.small)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh),
         ) {
             RemoteImage(
@@ -132,7 +154,7 @@ fun RecipeTile(
             )
             overlay()
         }
-        Column(Modifier.padding(start = 4.dp, top = 10.dp, end = 4.dp, bottom = 6.dp)) {
+        Column(Modifier.padding(top = 10.dp, bottom = 6.dp)) {
             Text(
                 text = recipe.title,
                 style = MaterialTheme.typography.titleMedium,
@@ -151,4 +173,19 @@ fun RecipeTile(
             }
         }
     }
+}
+
+/** Der Name der App in zwei Farben, wie ein Schriftzug über der Tür. */
+@Composable
+fun Wordmark(modifier: Modifier = Modifier) {
+    val name = stringResource(R.string.app_name)
+    val accent = MaterialTheme.colorScheme.tertiary
+    Text(
+        text = buildAnnotatedString {
+            withStyle(SpanStyle(color = accent)) { append(name.take(2)) }
+            append(name.drop(2))
+        },
+        modifier = modifier,
+        style = MaterialTheme.typography.titleLarge,
+    )
 }

@@ -1,10 +1,12 @@
 package com.example.wecook.ui.detail
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,7 +19,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -36,10 +38,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -49,7 +55,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.coerceAtMost
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -65,9 +72,11 @@ import com.example.wecook.ui.components.LoadingView
 import com.example.wecook.ui.components.PhotoButton
 import com.example.wecook.ui.components.RemoteImage
 import com.example.wecook.ui.components.categoryLabel
+import com.example.wecook.ui.theme.LocalAccentColors
 import kotlinx.coroutines.launch
 
-private val SheetOverlap = 36.dp
+private val SheetOverlap = 0.dp
+private val SheetPadding = 24.dp
 private val MaxPhotoHeight = 460.dp
 private val TopBarHeight = 64.dp
 
@@ -110,6 +119,7 @@ fun DetailScreen(
                     contentDescription = stringResource(
                         if (state.isFavorite) R.string.detail_remove_favorite else R.string.detail_add_favorite,
                     ),
+                    highlighted = state.isFavorite,
                     onClick = {
                         val message = if (state.isFavorite) removedMessage else savedMessage
                         viewModel.toggleFavorite()
@@ -165,7 +175,6 @@ private fun RecipeBody(recipe: RecipeDetail) {
             Spacer(Modifier.height(photoHeight - SheetOverlap))
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(topStart = SheetOverlap, topEnd = SheetOverlap),
                 color = MaterialTheme.colorScheme.background,
             ) {
                 RecipeSheet(recipe)
@@ -185,139 +194,150 @@ private fun RecipeBody(recipe: RecipeDetail) {
 @Composable
 private fun RecipeSheet(recipe: RecipeDetail) {
     val uriHandler = LocalUriHandler.current
-    Column(
-        Modifier
-            .navigationBarsPadding()
-            .padding(start = 24.dp, top = 28.dp, end = 24.dp, bottom = 32.dp),
-    ) {
-        val tags = listOfNotNull(recipe.area, recipe.category?.let { categoryLabel(it) })
-        if (tags.isNotEmpty()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                tags.forEach { Tag(it) }
-            }
-            Spacer(Modifier.height(14.dp))
-        }
-        Text(text = recipe.title, style = MaterialTheme.typography.headlineLarge)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = pluralStringResource(R.plurals.detail_ingredient_count, recipe.ingredients.size, recipe.ingredients.size) +
-                " · " + pluralStringResource(R.plurals.detail_step_count, recipe.steps.size, recipe.steps.size),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    val colors = MaterialTheme.colorScheme
+    // Abgehakte Zutaten gelten für dieses Rezept und überstehen das Drehen des Geräts.
+    var checked by rememberSaveable(recipe.id) { mutableStateOf(listOf<Int>()) }
 
-        SectionHeading(stringResource(R.string.detail_ingredients))
-        if (recipe.ingredients.isEmpty()) {
-            Hint(stringResource(R.string.detail_no_ingredients))
-        } else {
-            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                    recipe.ingredients.forEachIndexed { index, ingredient ->
-                        if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                        IngredientRow(ingredient)
-                    }
+    Column(Modifier.navigationBarsPadding()) {
+        Column(Modifier.padding(start = SheetPadding, top = 28.dp, end = SheetPadding, bottom = 28.dp)) {
+            val origin = listOfNotNull(recipe.area, recipe.category?.let { categoryLabel(it) }).joinToString(" · ")
+            if (origin.isNotEmpty()) {
+                Text(text = origin, style = MaterialTheme.typography.labelLarge, color = colors.tertiary)
+                Spacer(Modifier.height(10.dp))
+            }
+            Text(text = recipe.title, style = MaterialTheme.typography.displaySmall)
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = pluralStringResource(R.plurals.detail_ingredient_count, recipe.ingredients.size, recipe.ingredients.size) +
+                    " · " + pluralStringResource(R.plurals.detail_step_count, recipe.steps.size, recipe.steps.size),
+                style = MaterialTheme.typography.bodyLarge,
+                color = colors.onSurfaceVariant,
+            )
+        }
+        HorizontalDivider(Modifier.padding(horizontal = SheetPadding), color = colors.outlineVariant)
+
+        Column(Modifier.padding(start = SheetPadding, top = 28.dp, end = SheetPadding, bottom = 12.dp)) {
+            Text(text = stringResource(R.string.detail_ingredients), style = MaterialTheme.typography.headlineMedium)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = stringResource(
+                    if (recipe.ingredients.isEmpty()) R.string.detail_no_ingredients else R.string.detail_ingredients_hint,
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+            )
+        }
+        recipe.ingredients.forEachIndexed { index, ingredient ->
+            if (index > 0) HorizontalDivider(Modifier.padding(horizontal = SheetPadding), color = colors.outlineVariant)
+            IngredientRow(
+                ingredient = ingredient,
+                done = index in checked,
+                onToggle = { done -> checked = if (done) checked + index else checked - index },
+            )
+        }
+        Spacer(Modifier.height(28.dp))
+
+        StepsBlock(recipe.steps)
+
+        Column(Modifier.padding(horizontal = SheetPadding, vertical = 28.dp)) {
+            recipe.videoUrl?.let { url ->
+                Button(
+                    onClick = { uriHandler.openUri(url) },
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = ButtonPadding,
+                ) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.detail_open_video))
+                }
+                Spacer(Modifier.height(10.dp))
+            }
+            recipe.sourceUrl?.let { url ->
+                OutlinedButton(
+                    onClick = { uriHandler.openUri(url) },
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = ButtonPadding,
+                ) {
+                    Text(stringResource(R.string.detail_open_source))
                 }
             }
         }
-
-        SectionHeading(stringResource(R.string.detail_steps))
-        if (recipe.steps.isEmpty()) {
-            Hint(stringResource(R.string.detail_no_steps))
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(22.dp)) {
-                recipe.steps.forEachIndexed { index, step -> StepRow(number = index + 1, text = step) }
-            }
-        }
-
-        if (recipe.videoUrl != null || recipe.sourceUrl != null) Spacer(Modifier.height(36.dp))
-        recipe.videoUrl?.let { url ->
-            Button(onClick = { uriHandler.openUri(url) }, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.detail_open_video))
-            }
-            Spacer(Modifier.height(8.dp))
-        }
-        recipe.sourceUrl?.let { url ->
-            OutlinedButton(onClick = { uriHandler.openUri(url) }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.detail_open_source))
-            }
-        }
     }
 }
 
-@Composable
-private fun Tag(text: String) {
-    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
-        Text(
-            text = text,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-        )
-    }
-}
+private val ButtonPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp)
 
+/** Eine Zeile der Zutatenliste. Antippen hakt sie ab. */
 @Composable
-private fun SectionHeading(text: String) {
-    Text(
-        text = text,
-        modifier = Modifier.padding(top = 36.dp, bottom = 14.dp),
-        style = MaterialTheme.typography.headlineSmall,
-    )
-}
-
-@Composable
-private fun Hint(text: String) {
-    Text(text = text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-@Composable
-private fun IngredientRow(ingredient: Ingredient) {
+private fun IngredientRow(ingredient: Ingredient, done: Boolean, onToggle: (Boolean) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val fade by animateFloatAsState(targetValue = if (done) 0.4f else 1f, label = "fade")
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 10.dp),
+            .toggleable(value = done, role = Role.Checkbox, onValueChange = onToggle)
+            .padding(horizontal = SheetPadding, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RemoteImage(
             url = ingredientImageUrl(ingredient.name),
             modifier = Modifier
-                .size(44.dp)
+                .size(40.dp)
+                .alpha(fade)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .background(colors.surfaceContainerLow)
                 .padding(5.dp),
             contentScale = ContentScale.Fit,
         )
         Spacer(Modifier.width(14.dp))
-        Text(text = ingredient.name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            text = ingredient.name,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (done) colors.onSurfaceVariant else colors.onSurface,
+            textDecoration = if (done) TextDecoration.LineThrough else null,
+        )
         if (ingredient.measure.isNotEmpty()) {
             Spacer(Modifier.width(12.dp))
             Text(
                 text = ingredient.measure,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.alpha(fade),
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.tertiary,
             )
         }
     }
 }
 
+/** Die Zubereitung steht in einem Farbblock über die ganze Breite. */
 @Composable
-private fun StepRow(number: Int, text: String) {
-    Row {
-        Text(
-            text = number.toString().padStart(2, '0'),
-            modifier = Modifier.width(52.dp),
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        Text(
-            text = text,
-            modifier = Modifier
-                .weight(1f)
-                .padding(top = 4.dp),
-            style = MaterialTheme.typography.bodyLarge,
-        )
+private fun StepsBlock(steps: List<String>) {
+    val accents = LocalAccentColors.current
+    Surface(modifier = Modifier.fillMaxWidth(), color = accents.block, contentColor = accents.onBlock) {
+        Column(Modifier.padding(horizontal = SheetPadding, vertical = 36.dp)) {
+            Text(text = stringResource(R.string.detail_steps), style = MaterialTheme.typography.headlineLarge)
+            Spacer(Modifier.height(20.dp))
+            if (steps.isEmpty()) {
+                Text(text = stringResource(R.string.detail_no_steps), style = MaterialTheme.typography.bodyLarge)
+            }
+            steps.forEachIndexed { index, step ->
+                HorizontalDivider(color = accents.onBlock.copy(alpha = 0.18f))
+                Row(Modifier.padding(vertical = 18.dp)) {
+                    Text(
+                        text = (index + 1).toString(),
+                        modifier = Modifier.width(44.dp),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = accents.blockAccent,
+                    )
+                    Text(
+                        text = step,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(top = 3.dp),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+        }
     }
 }

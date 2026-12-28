@@ -2,16 +2,17 @@
 
 Was koche ich heute? WeCook sucht passende Rezepte, zeigt Zutaten und Anleitung und speichert, was dir gefällt, auf dem Handy.
 
-![Entdecken, Rezeptliste, Rezeptansicht und Favoriten im dunklen Design](bilder/app.jpg)
+![Entdecken, Rezeptliste, Rezeptansicht, Zubereitung und die Rezeptansicht im dunklen Design](bilder/app.jpg)
 
 ## Was die App kann
 
 - Rezepte von TheMealDB durchstöbern, nach Namen suchen oder nach Kategorie filtern
 - Beim Start einen Zufallsfund als großes Foto zeigen
-- Zutaten mit Bild und Menge und die Anleitung Schritt für Schritt lesen
+- Zutaten mit Bild und Menge lesen und abhaken, was schon bereitsteht
+- Die Anleitung Schritt für Schritt lesen
 - Zum Kochvideo und zum Originalrezept springen
 - Rezepte als Favorit speichern, wieder entfernen und ohne Internet lesen
-- Helles und dunkles Design
+- Helles Design in Leinen und Olivgrün, dunkles in Kerzenlicht
 
 ## Zum Projekt
 
