@@ -1,5 +1,6 @@
 package com.example.wecook.data.remote
 
+import java.util.concurrent.TimeUnit
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -22,7 +23,14 @@ fun createMealDbApi(logRequests: Boolean): MealDbApi {
     }
     return Retrofit.Builder()
         .baseUrl(BASE_URL)
-        .client(OkHttpClient.Builder().addInterceptor(logging).build())
+        .client(
+            OkHttpClient.Builder()
+                .connectTimeout(10, TimeUnit.SECONDS)
+                .readTimeout(15, TimeUnit.SECONDS)
+                .callTimeout(25, TimeUnit.SECONDS)
+                .addInterceptor(logging)
+                .build(),
+        )
         .addConverterFactory(MealDbJson.asConverterFactory("application/json".toMediaType()))
         .build()
         .create(MealDbApi::class.java)

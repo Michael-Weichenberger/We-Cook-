@@ -54,6 +54,27 @@ Die Tests unter `app/src/test` laufen ohne Gerät: ViewModels, Repository, Umwan
 
 Die Rezepte kommen über den freien Entwicklerzugang von [TheMealDB](https://www.themealdb.com/api.php) und sind auf Englisch. Für eine Veröffentlichung im Play Store verlangt TheMealDB einen eigenen Zugang.
 
+## Release bauen
+
+```bash
+./gradlew bundleRelease assembleRelease
+```
+
+Das Ergebnis liegt in `app/build/outputs/bundle/release/` (für den Play Store) und in `app/build/outputs/apk/release/` (zum direkten Installieren). Der Release ist mit R8 verkleinert.
+
+Für den Play Store braucht es einen eigenen Signaturschlüssel. Lege ihn einmal an und trage ihn in eine Datei `keystore.properties` im Projektordner ein. Die Datei und der Schlüssel werden von Git ignoriert:
+
+```properties
+storeFile=wecook-upload.jks
+storePassword=…
+keyAlias=wecook
+keyPassword=…
+```
+
+Ohne diese Datei wird der Release mit dem Debug-Schlüssel signiert. Das reicht zum Ausprobieren, der Play Store nimmt es nicht an.
+
+Die Datei `app/build/outputs/mapping/release/mapping.txt` gehört zu jedem Release aufbewahrt: Mit ihr lassen sich Absturzberichte lesen.
+
 Die Schrift [Fraunces](https://github.com/undercasetype/Fraunces) steht unter der SIL Open Font License, der Text liegt in [lizenzen/Fraunces-OFL.txt](lizenzen/Fraunces-OFL.txt).
 
 ---

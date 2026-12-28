@@ -8,3 +8,8 @@ build
 /captures
 .externalNativeBuild
 .cxx
+
+# Signaturschlüssel bleiben auf dem eigenen Rechner
+keystore.properties
+*.jks
+*.keystore

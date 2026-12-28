@@ -1,3 +1,11 @@
+import java.util.Properties
+
+// Der Signaturschlüssel steht in keystore.properties, die nie ins Repository kommt.
+// Fehlt die Datei, wird der Release mit dem Debug-Schlüssel signiert: gut zum Ausprobieren,
+// aber nicht für den Play Store.
+val keystoreFile = rootProject.file("keystore.properties")
+val keystore = Properties().apply { if (keystoreFile.exists()) keystoreFile.inputStream().use(::load) }
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -11,16 +19,29 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.example.wecook"
+        applicationId = "de.mwitservices.wecook"
         minSdk = 24
         targetSdk = 35
         versionCode = 3
         versionName = "3.0"
     }
 
+    signingConfigs {
+        if (keystoreFile.exists()) {
+            create("release") {
+                storeFile = rootProject.file(keystore.getProperty("storeFile"))
+                storePassword = keystore.getProperty("storePassword")
+                keyAlias = keystore.getProperty("keyAlias")
+                keyPassword = keystore.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -38,6 +59,15 @@ android {
         compose = true
         buildConfig = true
     }
+    lint {
+        abortOnError = true
+        checkDependencies = true
+    }
+}
+
+// Room legt das Datenbank-Schema jeder Version hier ab; daran werden Migrationen geprüft.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {
