@@ -1,5 +1,6 @@
 package com.example.wecook.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
@@ -28,11 +30,11 @@ import com.example.wecook.data.model.ErrorKind
 @Composable
 fun LoadingView(modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator()
+        CircularProgressIndicator(strokeWidth = 3.dp)
     }
 }
 
-/** Bildschirmfüllender Hinweis mit Symbol, Überschrift, Text und optionalem Knopf. */
+/** Hinweis mit Symbol, Überschrift, Text und optionalem Knopf. Füllt den Platz, den er bekommt. */
 @Composable
 fun MessageView(
     icon: ImageVector,
@@ -49,14 +51,21 @@ fun MessageView(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            modifier = Modifier.size(48.dp),
-            tint = MaterialTheme.colorScheme.primary,
-        )
-        Spacer(Modifier.height(16.dp))
-        Text(text = title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Box(
+            modifier = Modifier
+                .size(88.dp)
+                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(36.dp),
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+        }
+        Spacer(Modifier.height(24.dp))
+        Text(text = title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
         Text(
             text = body,
@@ -75,8 +84,6 @@ fun MessageView(
 fun ErrorView(kind: ErrorKind, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     val body = stringResource(
         when (kind) {
-            ErrorKind.API_KEY -> R.string.error_api_key
-            ErrorKind.QUOTA_EXCEEDED -> R.string.error_quota
             ErrorKind.NO_CONNECTION -> R.string.error_no_connection
             ErrorKind.NOT_FOUND -> R.string.error_not_found
             ErrorKind.UNKNOWN -> R.string.error_unknown

@@ -1,12 +1,12 @@
 package com.example.wecook.data
 
 import com.example.wecook.data.local.FavoriteDao
+import com.example.wecook.data.model.Category
 import com.example.wecook.data.model.ErrorKind
 import com.example.wecook.data.model.RecipeDetail
 import com.example.wecook.data.model.RecipeException
 import com.example.wecook.data.model.RecipeSummary
-import com.example.wecook.data.model.SearchFilters
-import com.example.wecook.data.remote.SpoonacularApi
+import com.example.wecook.data.remote.MealDbApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.SerializationException
@@ -19,13 +19,18 @@ interface RecipeRepository {
 
     fun isFavorite(id: Int): Flow<Boolean>
 
-    /** Sucht Rezepte. Ohne Suchtext und ohne Filter kommen zufällige Vorschläge. */
-    suspend fun search(query: String, filters: SearchFilters): List<RecipeSummary>
+    suspend fun categories(): List<Category>
+
+    /**
+     * Mit Suchtext: Rezepte, deren Name passt. Sonst mit Kategorie: deren Rezepte.
+     * Ohne beides: eine gemischte Auswahl. TheMealDB kann Suche und Kategorie nicht verbinden.
+     */
+    suspend fun recipes(query: String, category: String?): List<RecipeSummary>
+
+    suspend fun randomRecipe(): RecipeSummary
 
     /** Lädt ein Rezept. Gespeicherte Favoriten kommen ohne Netz vom Gerät. */
     suspend fun recipe(id: Int): RecipeDetail
-
-    suspend fun randomJoke(): String
 
     suspend fun addFavorite(recipe: RecipeDetail)
 
@@ -33,9 +38,8 @@ interface RecipeRepository {
 }
 
 class DefaultRecipeRepository(
-    private val api: SpoonacularApi,
+    private val api: MealDbApi,
     private val favoriteDao: FavoriteDao,
-    private val hasApiKey: Boolean,
     private val now: () -> Long = System::currentTimeMillis,
 ) : RecipeRepository {
 
@@ -44,28 +48,28 @@ class DefaultRecipeRepository(
 
     override fun isFavorite(id: Int): Flow<Boolean> = favoriteDao.observeIsFavorite(id)
 
-    override suspend fun search(query: String, filters: SearchFilters): List<RecipeSummary> {
+    override suspend fun categories(): List<Category> =
+        remote { api.categories() }.categories.mapNotNull { it.toDomain() }
+
+    override suspend fun recipes(query: String, category: String?): List<RecipeSummary> {
         val text = query.trim()
-        val wantsSuggestions = text.isEmpty() && !filters.isActive
-        return remote {
-            api.searchRecipes(
-                query = text.ifEmpty { null },
-                cuisine = filters.cuisine?.apiValue,
-                diet = filters.diet?.apiValue,
-                maxReadyTime = filters.maxReadyMinutes,
-                sort = if (wantsSuggestions) "random" else null,
-                number = PAGE_SIZE,
-                addRecipeInformation = true,
-            )
-        }.results.map { it.toDomain() }.distinctBy { it.id }
+        val meals = when {
+            text.isNotEmpty() -> remote { api.search(text) }.meals.orEmpty().mapNotNull { it.toRecipeSummary() }
+            category != null -> remote { api.byCategory(category) }.meals.orEmpty().mapNotNull { it.toRecipeSummary(category) }
+            else -> remote { api.search("") }.meals.orEmpty().mapNotNull { it.toRecipeSummary() }
+        }
+        return meals.distinctBy { it.id }
     }
+
+    override suspend fun randomRecipe(): RecipeSummary =
+        remote { api.random() }.meals?.firstOrNull()?.toRecipeSummary()
+            ?: throw RecipeException(ErrorKind.NOT_FOUND)
 
     override suspend fun recipe(id: Int): RecipeDetail {
         favoriteDao.findById(id)?.let { return it.toDetail() }
-        return remote { api.recipeInformation(id, includeNutrition = false) }.toDomain()
+        return remote { api.lookup(id) }.meals?.firstOrNull()?.toRecipeDetail()
+            ?: throw RecipeException(ErrorKind.NOT_FOUND)
     }
-
-    override suspend fun randomJoke(): String = remote { api.randomJoke() }.text.trim()
 
     override suspend fun addFavorite(recipe: RecipeDetail) {
         favoriteDao.insert(recipe.toEntity(savedAt = now()))
@@ -75,26 +79,13 @@ class DefaultRecipeRepository(
         favoriteDao.deleteById(id)
     }
 
-    private suspend fun <T> remote(call: suspend () -> T): T {
-        if (!hasApiKey) throw RecipeException(ErrorKind.API_KEY)
-        return try {
-            call()
-        } catch (e: HttpException) {
-            val kind = when (e.code()) {
-                401, 403 -> ErrorKind.API_KEY
-                402, 429 -> ErrorKind.QUOTA_EXCEEDED
-                404 -> ErrorKind.NOT_FOUND
-                else -> ErrorKind.UNKNOWN
-            }
-            throw RecipeException(kind, e)
-        } catch (e: IOException) {
-            throw RecipeException(ErrorKind.NO_CONNECTION, e)
-        } catch (e: SerializationException) {
-            throw RecipeException(ErrorKind.UNKNOWN, e)
-        }
-    }
-
-    private companion object {
-        const val PAGE_SIZE = 20
+    private suspend fun <T> remote(call: suspend () -> T): T = try {
+        call()
+    } catch (e: HttpException) {
+        throw RecipeException(if (e.code() == 404) ErrorKind.NOT_FOUND else ErrorKind.UNKNOWN, e)
+    } catch (e: IOException) {
+        throw RecipeException(ErrorKind.NO_CONNECTION, e)
+    } catch (e: SerializationException) {
+        throw RecipeException(ErrorKind.UNKNOWN, e)
     }
 }

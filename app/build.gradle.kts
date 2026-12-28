@@ -1,5 +1,3 @@
-import java.util.Properties
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -7,17 +5,6 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
 }
-
-// Der Spoonacular-Schlüssel steht in local.properties. Fehlt er, baut die App trotzdem
-// und zeigt beim Start einen Hinweis statt Rezepten.
-val localProperties = Properties().apply {
-    val file = rootProject.file("local.properties")
-    if (file.exists()) file.inputStream().use { load(it) }
-}
-val spoonacularApiKey: String =
-    (localProperties.getProperty("spoonacularApiKey") ?: localProperties.getProperty("apiKey") ?: "")
-        .trim()
-        .trim('"')
 
 android {
     namespace = "com.example.wecook"
@@ -27,10 +14,8 @@ android {
         applicationId = "com.example.wecook"
         minSdk = 24
         targetSdk = 35
-        versionCode = 2
-        versionName = "2.0"
-
-        buildConfigField("String", "SPOONACULAR_API_KEY", "\"$spoonacularApiKey\"")
+        versionCode = 3
+        versionName = "3.0"
     }
 
     buildTypes {

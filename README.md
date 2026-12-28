@@ -2,11 +2,14 @@
 
 Was koche ich heute? WeCook sucht passende Rezepte, zeigt Zutaten und Anleitung und speichert, was dir gefällt, auf dem Handy.
 
+![Entdecken, Rezeptliste, Rezeptansicht und Favoriten im dunklen Design](bilder/app.jpg)
+
 ## Was die App kann
 
-- Rezepte über die Spoonacular API suchen, nach Küche, Ernährungsweise und Zeit filtern
-- Beim Start Vorschläge und einen Küchenwitz zeigen
-- Zutaten als Liste und die Anleitung Schritt für Schritt lesen
+- Rezepte von TheMealDB durchstöbern, nach Namen suchen oder nach Kategorie filtern
+- Beim Start einen Zufallsfund als großes Foto zeigen
+- Zutaten mit Bild und Menge und die Anleitung Schritt für Schritt lesen
+- Zum Kochvideo und zum Originalrezept springen
 - Rezepte als Favorit speichern, wieder entfernen und ohne Internet lesen
 - Helles und dunkles Design
 
@@ -16,7 +19,7 @@ Was koche ich heute? WeCook sucht passende Rezepte, zeigt Zutaten und Anleitung 
 |---|---|
 | **Anlass** | Praxisprojekt in meiner Weiterbildung zum App-Entwickler am Syntax Institut |
 | **Ziel** | Eine Android-App, die Daten aus dem Netz lädt und auf dem Gerät speichert |
-| **Stand** | Version 2: Oberfläche neu in Jetpack Compose, Datenschicht neu geschrieben |
+| **Stand** | Version 3: Oberfläche in Jetpack Compose, Rezepte und Fotos von TheMealDB |
 | **Nicht enthalten** | Benutzerkonten. Die Anmeldung aus Version 1 war nur eine Oberfläche ohne Funktion und ist entfallen |
 
 ## Technik
@@ -26,12 +29,12 @@ Kotlin mit Jetpack Compose und Material 3. Jeder Bildschirm hat ein ViewModel, d
 ```
 app/src/main/java/com/example/wecook
 ├── data
-│   ├── remote    Spoonacular-Endpunkte und Antwortmodelle
+│   ├── remote    TheMealDB-Endpunkte, Antwortmodelle, Bildadressen
 │   ├── local     Room-Datenbank für Favoriten
-│   ├── model     Rezept, Suchfilter, Fehlerarten
+│   ├── model     Rezept, Zutat, Kategorie, Fehlerarten
 │   └── RecipeRepository.kt
 └── ui
-    ├── discover  Suche, Filter, Vorschläge
+    ├── discover  Suche, Kategorien, Zufallsfund
     ├── detail    Rezeptansicht
     ├── favorites gespeicherte Rezepte
     ├── components
@@ -44,8 +47,10 @@ Die Tests unter `app/src/test` laufen ohne Gerät: ViewModels, Repository, Umwan
 
 1. Projekt laden: `git clone https://github.com/Michael-Weichenberger/We-Cook-.git`
 2. Den Ordner in Android Studio öffnen.
-3. Einen Schlüssel bei [Spoonacular](https://spoonacular.com/food-api) holen und in `local.properties` eintragen: `spoonacularApiKey=DEIN_SCHLUESSEL`. Die Datei gehört nicht ins Repository. Ohne Schlüssel startet die App und zeigt einen Hinweis.
-4. App starten. Tests: `./gradlew testDebugUnitTest`
+3. App starten. Ein API-Schlüssel ist nicht nötig.
+4. Tests: `./gradlew testDebugUnitTest`
+
+Die Rezepte kommen über den freien Entwicklerzugang von [TheMealDB](https://www.themealdb.com/api.php) und sind auf Englisch. Für eine Veröffentlichung im Play Store verlangt TheMealDB einen eigenen Zugang.
 
 ---
 

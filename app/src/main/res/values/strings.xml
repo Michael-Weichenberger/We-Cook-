@@ -6,29 +6,33 @@
     <string name="nav_favorites">Favoriten</string>
 
     <string name="discover_title">Was kochst du heute?</string>
-    <string name="discover_search_hint">Rezept oder Zutat suchen</string>
+    <string name="discover_search_hint">Gericht suchen, z. B. Curry</string>
     <string name="discover_clear_search">Suchtext löschen</string>
-    <string name="discover_suggestions">Vorschläge für dich</string>
+    <string name="discover_suggestions">Zum Stöbern</string>
     <string name="discover_results">Treffer</string>
     <string name="discover_empty_title">Nichts gefunden</string>
-    <string name="discover_empty_body">Versuch es mit einem anderen Begriff oder nimm einen Filter heraus.</string>
-    <string name="discover_joke_title">Küchenwitz</string>
-    <string name="discover_joke_next">Neuer Witz</string>
+    <string name="discover_empty_body">Die Rezepte tragen englische Namen. Versuch es mit einem anderen Begriff, zum Beispiel "soup" oder "chicken".</string>
+    <string name="discover_highlight">Zufallsfund</string>
+    <string name="discover_highlight_next">Anderen Zufallsfund zeigen</string>
+    <plurals name="recipe_count">
+        <item quantity="one">%1$d Rezept</item>
+        <item quantity="other">%1$d Rezepte</item>
+    </plurals>
 
-    <string name="cuisine_italian">Italienisch</string>
-    <string name="cuisine_asian">Asiatisch</string>
-    <string name="cuisine_mexican">Mexikanisch</string>
-    <string name="cuisine_mediterranean">Mediterran</string>
-    <string name="cuisine_indian">Indisch</string>
-    <string name="cuisine_german">Deutsch</string>
-    <string name="cuisine_french">Französisch</string>
-    <string name="diet_vegetarian">Vegetarisch</string>
-    <string name="diet_vegan">Vegan</string>
-    <string name="diet_gluten_free">Glutenfrei</string>
-    <string name="filter_quick">Bis %1$d Min.</string>
-
-    <string name="recipe_minutes">%1$d Min.</string>
-    <string name="recipe_servings">Portionen: %1$d</string>
+    <string name="category_beef">Rind</string>
+    <string name="category_chicken">Hähnchen</string>
+    <string name="category_dessert">Dessert</string>
+    <string name="category_lamb">Lamm</string>
+    <string name="category_miscellaneous">Gemischtes</string>
+    <string name="category_pasta">Pasta</string>
+    <string name="category_pork">Schwein</string>
+    <string name="category_seafood">Fisch</string>
+    <string name="category_side">Beilagen</string>
+    <string name="category_starter">Vorspeisen</string>
+    <string name="category_vegan">Vegan</string>
+    <string name="category_vegetarian">Vegetarisch</string>
+    <string name="category_breakfast">Frühstück</string>
+    <string name="category_goat">Ziege</string>
 
     <string name="detail_back">Zurück</string>
     <string name="detail_add_favorite">Als Favorit speichern</string>
@@ -38,6 +42,15 @@
     <string name="detail_no_ingredients">Für dieses Rezept sind keine Zutaten hinterlegt.</string>
     <string name="detail_no_steps">Für dieses Rezept ist keine Anleitung hinterlegt.</string>
     <string name="detail_open_source">Originalrezept öffnen</string>
+    <string name="detail_open_video">Video ansehen</string>
+    <plurals name="detail_ingredient_count">
+        <item quantity="one">%1$d Zutat</item>
+        <item quantity="other">%1$d Zutaten</item>
+    </plurals>
+    <plurals name="detail_step_count">
+        <item quantity="one">%1$d Schritt</item>
+        <item quantity="other">%1$d Schritte</item>
+    </plurals>
     <string name="detail_saved">Als Favorit gespeichert</string>
     <string name="detail_removed">Aus Favoriten entfernt</string>
 
@@ -50,10 +63,8 @@
     <string name="favorites_undo">Rückgängig</string>
 
     <string name="error_title">Das hat nicht geklappt</string>
-    <string name="error_api_key">Der Spoonacular-Schlüssel fehlt oder ist ungültig. Trage ihn in local.properties ein und baue die App neu.</string>
-    <string name="error_quota">Das Tageskontingent bei Spoonacular ist aufgebraucht. Morgen geht es weiter.</string>
     <string name="error_no_connection">Keine Verbindung. Prüfe dein Internet und versuch es noch einmal.</string>
     <string name="error_not_found">Dieses Rezept gibt es nicht mehr.</string>
-    <string name="error_unknown">Spoonacular hat unerwartet geantwortet. Versuch es später noch einmal.</string>
+    <string name="error_unknown">Der Rezeptdienst hat unerwartet geantwortet. Versuch es später noch einmal.</string>
     <string name="action_retry">Noch einmal versuchen</string>
 </resources>

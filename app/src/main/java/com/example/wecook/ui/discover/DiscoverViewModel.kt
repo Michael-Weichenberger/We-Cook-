@@ -6,12 +6,10 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.wecook.data.RecipeRepository
-import com.example.wecook.data.model.Cuisine
-import com.example.wecook.data.model.Diet
+import com.example.wecook.data.model.Category
 import com.example.wecook.data.model.ErrorKind
 import com.example.wecook.data.model.RecipeException
 import com.example.wecook.data.model.RecipeSummary
-import com.example.wecook.data.model.SearchFilters
 import com.example.wecook.ui.recipeRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -29,12 +27,13 @@ sealed interface DiscoverResults {
 
 data class DiscoverUiState(
     val query: String = "",
-    val filters: SearchFilters = SearchFilters(),
+    val categories: List<Category> = emptyList(),
+    val selectedCategory: String? = null,
     val results: DiscoverResults = DiscoverResults.Loading,
-    val joke: String? = null,
+    val highlight: RecipeSummary? = null,
 ) {
-    /** Ohne Suchtext und Filter zeigt die Liste Vorschläge statt Treffer. */
-    val showsSuggestions: Boolean get() = query.isBlank() && !filters.isActive
+    /** Die Startansicht ohne Suchtext und Kategorie zeigt oben einen Zufallsfund. */
+    val isStartView: Boolean get() = query.isBlank() && selectedCategory == null
 }
 
 class DiscoverViewModel(private val repository: RecipeRepository) : ViewModel() {
@@ -42,60 +41,73 @@ class DiscoverViewModel(private val repository: RecipeRepository) : ViewModel() 
     private val _uiState = MutableStateFlow(DiscoverUiState())
     val uiState: StateFlow<DiscoverUiState> = _uiState.asStateFlow()
 
-    private var searchJob: Job? = null
+    private var resultsJob: Job? = null
+    private var highlightJob: Job? = null
 
     init {
-        search(afterTyping = false)
-        loadJoke()
+        loadResults(afterTyping = false)
+        loadCategories()
+        shuffleHighlight()
     }
 
+    /** Suchtext und Kategorie schließen sich aus, weil TheMealDB sie nicht verbinden kann. */
     fun onQueryChange(query: String) {
         if (query == _uiState.value.query) return
-        _uiState.update { it.copy(query = query) }
-        search(afterTyping = true)
+        _uiState.update {
+            it.copy(query = query, selectedCategory = if (query.isBlank()) it.selectedCategory else null)
+        }
+        loadResults(afterTyping = true)
     }
 
-    fun onCuisineClick(cuisine: Cuisine) = changeFilters {
-        it.copy(cuisine = if (it.cuisine == cuisine) null else cuisine)
+    fun onCategoryClick(name: String) {
+        _uiState.update {
+            it.copy(query = "", selectedCategory = if (it.selectedCategory == name) null else name)
+        }
+        loadResults(afterTyping = false)
     }
 
-    fun onDietClick(diet: Diet) = changeFilters {
-        it.copy(diet = if (it.diet == diet) null else diet)
+    fun retry() {
+        loadResults(afterTyping = false)
+        if (_uiState.value.categories.isEmpty()) loadCategories()
+        if (_uiState.value.highlight == null) shuffleHighlight()
     }
 
-    fun onQuickOnlyClick() = changeFilters { it.copy(quickOnly = !it.quickOnly) }
-
-    fun retry() = search(afterTyping = false)
-
-    fun loadJoke() {
-        viewModelScope.launch {
-            // Der Witz ist Beiwerk. Schlägt er fehl, bleibt die Karte einfach weg.
-            val joke = try {
-                repository.randomJoke().ifBlank { null }
+    /** Holt einen neuen Zufallsfund. Schlägt das fehl, bleibt der alte stehen. */
+    fun shuffleHighlight() {
+        highlightJob?.cancel()
+        highlightJob = viewModelScope.launch {
+            try {
+                val recipe = repository.randomRecipe()
+                _uiState.update { it.copy(highlight = recipe) }
             } catch (e: RecipeException) {
-                null
+                // Der Zufallsfund ist Beiwerk, die Liste darunter meldet Netzfehler selbst.
             }
-            _uiState.update { it.copy(joke = joke) }
         }
     }
 
-    private fun changeFilters(change: (SearchFilters) -> SearchFilters) {
-        _uiState.update { it.copy(filters = change(it.filters)) }
-        search(afterTyping = false)
+    private fun loadCategories() {
+        viewModelScope.launch {
+            try {
+                val categories = repository.categories()
+                _uiState.update { it.copy(categories = categories) }
+            } catch (e: RecipeException) {
+                // Ohne Kategorien bleibt die Suche benutzbar, "Noch einmal versuchen" lädt sie nach.
+            }
+        }
     }
 
     /**
-     * Startet eine Suche und bricht die vorige ab. Nach Tastatureingaben wartet sie kurz,
-     * damit nicht jeder Buchstabe eine Anfrage vom Tageskontingent abzieht.
+     * Lädt die Liste neu und bricht den vorigen Abruf ab. Nach Tastatureingaben wartet
+     * sie kurz, damit nicht jeder Buchstabe eine Anfrage auslöst.
      */
-    private fun search(afterTyping: Boolean) {
-        searchJob?.cancel()
-        searchJob = viewModelScope.launch {
+    private fun loadResults(afterTyping: Boolean) {
+        resultsJob?.cancel()
+        resultsJob = viewModelScope.launch {
             if (afterTyping) delay(TYPING_PAUSE_MS)
             _uiState.update { it.copy(results = DiscoverResults.Loading) }
             val state = _uiState.value
             val results = try {
-                DiscoverResults.Loaded(repository.search(state.query, state.filters))
+                DiscoverResults.Loaded(repository.recipes(state.query, state.selectedCategory))
             } catch (e: RecipeException) {
                 DiscoverResults.Failed(e.kind)
             }

@@ -1,24 +1,23 @@
 package com.example.wecook.ui.favorites
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -30,19 +29,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.wecook.R
-import com.example.wecook.data.model.RecipeSummary
 import com.example.wecook.ui.components.LoadingView
 import com.example.wecook.ui.components.MessageView
-import com.example.wecook.ui.components.RecipeImage
-import com.example.wecook.ui.components.recipeMeta
+import com.example.wecook.ui.components.PhotoButton
+import com.example.wecook.ui.components.RecipeTile
 import kotlinx.coroutines.launch
 
 @Composable
@@ -56,37 +54,45 @@ fun FavoritesScreen(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val undoLabel = stringResource(R.string.favorites_undo)
+    val recipes = favorites
 
-    Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-        ) {
-            Text(
-                text = stringResource(R.string.favorites_title),
-                modifier = Modifier.padding(16.dp),
-                style = MaterialTheme.typography.headlineMedium,
-            )
-            val recipes = favorites
-            when {
-                recipes == null -> LoadingView()
-                recipes.isEmpty() -> MessageView(
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding(),
+    ) {
+        when {
+            recipes == null -> LoadingView()
+            recipes.isEmpty() -> Column {
+                Title(count = null)
+                MessageView(
                     icon = Icons.Filled.FavoriteBorder,
                     title = stringResource(R.string.favorites_empty_title),
                     body = stringResource(R.string.favorites_empty_body),
                     actionLabel = stringResource(R.string.favorites_empty_action),
                     onAction = onDiscoverClick,
                 )
-                else -> LazyColumn(
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(recipes, key = { it.id }) { recipe ->
-                        FavoriteRow(
-                            recipe = recipe,
-                            onClick = { onRecipeClick(recipe.id) },
-                            onRemove = {
+            }
+            else -> LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 156.dp),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                item(key = "title", span = { GridItemSpan(maxLineSpan) }) {
+                    Title(count = recipes.size, modifier = Modifier.padding(horizontal = 0.dp))
+                }
+                items(recipes, key = { it.id }) { recipe ->
+                    RecipeTile(
+                        recipe = recipe,
+                        onClick = { onRecipeClick(recipe.id) },
+                        modifier = Modifier.animateItem(),
+                    ) {
+                        PhotoButton(
+                            icon = Icons.Filled.Favorite,
+                            contentDescription = stringResource(R.string.favorites_remove, recipe.title),
+                            onClick = {
                                 viewModel.remove(recipe.id)
                                 scope.launch {
                                     snackbarHostState.currentSnackbarData?.dismiss()
@@ -98,50 +104,37 @@ fun FavoritesScreen(
                                     if (result == SnackbarResult.ActionPerformed) viewModel.undoRemove(recipe.id)
                                 }
                             },
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(8.dp),
                         )
                     }
                 }
             }
         }
+        SnackbarHost(hostState = snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
     }
 }
 
+/** Überschrift wie auf dem Entdecken-Bildschirm. Im leeren Zustand rückt sie selbst ein. */
 @Composable
-private fun FavoriteRow(recipe: RecipeSummary, onClick: () -> Unit, onRemove: () -> Unit) {
-    Card(
-        modifier = Modifier
-            .clip(CardDefaults.shape)
-            .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            RecipeImage(imageUrl = recipe.imageUrl, modifier = Modifier.size(88.dp))
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 12.dp),
-            ) {
-                Text(
-                    text = recipe.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                recipeMeta(recipe.readyInMinutes, recipe.servings)?.let { meta ->
-                    Text(
-                        text = meta,
-                        modifier = Modifier.padding(top = 4.dp),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            IconButton(onClick = onRemove) {
-                Icon(
-                    imageVector = Icons.Filled.Delete,
-                    contentDescription = stringResource(R.string.favorites_remove, recipe.title),
-                )
-            }
+private fun Title(count: Int?, modifier: Modifier = Modifier.padding(horizontal = 20.dp)) {
+    Column(modifier.padding(top = 16.dp, bottom = 4.dp)) {
+        Text(
+            text = stringResource(R.string.app_name),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Bold,
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(text = stringResource(R.string.favorites_title), style = MaterialTheme.typography.displaySmall)
+        if (count != null) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = pluralStringResource(R.plurals.recipe_count, count, count),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

@@ -7,35 +7,23 @@ import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 
-private const val BASE_URL = "https://api.spoonacular.com/"
-private const val API_KEY_HEADER = "x-api-key"
+// Die "1" im Pfad ist der öffentliche Entwicklerzugang von TheMealDB, kein Geheimnis.
+private const val BASE_URL = "https://www.themealdb.com/api/json/v1/1/"
 
 /** Unbekannte Felder überliest der Parser, bei null greift der Standardwert des Feldes. */
-val SpoonacularJson = Json {
+val MealDbJson = Json {
     ignoreUnknownKeys = true
     coerceInputValues = true
 }
 
-/**
- * Baut den API-Zugang. Der Schlüssel reist als Header mit, damit er weder in der URL
- * noch im Log auftaucht.
- */
-fun createSpoonacularApi(apiKey: String, logRequests: Boolean): SpoonacularApi {
+fun createMealDbApi(logRequests: Boolean): MealDbApi {
     val logging = HttpLoggingInterceptor().apply {
         level = if (logRequests) HttpLoggingInterceptor.Level.BASIC else HttpLoggingInterceptor.Level.NONE
-        redactHeader(API_KEY_HEADER)
     }
-    val client = OkHttpClient.Builder()
-        .addInterceptor { chain ->
-            chain.proceed(chain.request().newBuilder().header(API_KEY_HEADER, apiKey).build())
-        }
-        .addInterceptor(logging)
-        .build()
-
     return Retrofit.Builder()
         .baseUrl(BASE_URL)
-        .client(client)
-        .addConverterFactory(SpoonacularJson.asConverterFactory("application/json".toMediaType()))
+        .client(OkHttpClient.Builder().addInterceptor(logging).build())
+        .addConverterFactory(MealDbJson.asConverterFactory("application/json".toMediaType()))
         .build()
-        .create(SpoonacularApi::class.java)
+        .create(MealDbApi::class.java)
 }

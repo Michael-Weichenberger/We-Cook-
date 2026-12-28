@@ -1,51 +1,22 @@
 package com.example.wecook.data.remote
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 
-// Spoonacular liefert Zahlen mal als 4, mal als 4.0. Double liest beides.
+/**
+ * Antwort auf Suche, Filter, Zufall und Einzelabruf. Ein Gericht hat bei TheMealDB
+ * zwanzig durchnummerierte Zutaten- und Mengenfelder, deshalb bleibt es hier ein
+ * rohes JSON-Objekt und wird in den Mappern gelesen. Ohne Treffer ist [meals] null.
+ */
+@Serializable
+data class MealsResponse(val meals: List<JsonObject>? = null)
 
 @Serializable
-data class SearchResponseDto(
-    val results: List<RecipeSummaryDto> = emptyList(),
-)
+data class CategoriesResponse(val categories: List<CategoryDto> = emptyList())
 
 @Serializable
-data class RecipeSummaryDto(
-    val id: Int,
-    val title: String = "",
-    val image: String? = null,
-    val readyInMinutes: Double? = null,
-    val servings: Double? = null,
-)
-
-@Serializable
-data class RecipeInformationDto(
-    val id: Int,
-    val title: String = "",
-    val image: String? = null,
-    val readyInMinutes: Double? = null,
-    val servings: Double? = null,
-    val sourceUrl: String? = null,
-    val extendedIngredients: List<IngredientDto> = emptyList(),
-    val analyzedInstructions: List<InstructionDto> = emptyList(),
-)
-
-@Serializable
-data class IngredientDto(
-    val original: String = "",
-)
-
-@Serializable
-data class InstructionDto(
-    val steps: List<StepDto> = emptyList(),
-)
-
-@Serializable
-data class StepDto(
-    val step: String = "",
-)
-
-@Serializable
-data class JokeDto(
-    val text: String = "",
+data class CategoryDto(
+    @SerialName("strCategory") val name: String = "",
+    @SerialName("strCategoryThumb") val imageUrl: String? = null,
 )

@@ -1,50 +1,82 @@
 package com.example.wecook.data
 
 import com.example.wecook.data.local.FavoriteEntity
+import com.example.wecook.data.model.Category
+import com.example.wecook.data.model.Ingredient
 import com.example.wecook.data.model.RecipeDetail
 import com.example.wecook.data.model.RecipeSummary
-import com.example.wecook.data.remote.RecipeInformationDto
-import com.example.wecook.data.remote.RecipeSummaryDto
-import kotlin.math.roundToInt
+import com.example.wecook.data.remote.CategoryDto
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
+private const val MAX_INGREDIENTS = 20
+private const val FIELD_SEPARATOR = "\t"
 private val whitespace = Regex("\\s+")
+private val lineBreak = Regex("\\r?\\n")
 
-/** Zeilenumbrüche und Mehrfach-Leerzeichen raus, damit jeder Eintrag eine Zeile bleibt. */
-private fun String.singleLine(): String = replace(whitespace, " ").trim()
+// "Step 1", "2." oder "3)" allein auf einer Zeile ist nur eine Nummerierung.
+private val stepLabel = Regex("^(?:step\\s*)?\\d+\\s*[.:)]?$", RegexOption.IGNORE_CASE)
+private val stepPrefix = Regex("^(?:step\\s*)?\\d+\\s*[.:)]\\s+", RegexOption.IGNORE_CASE)
 
-/** Spoonacular meldet fehlende Angaben oft als 0 oder -1. */
-private fun Double?.positiveOrNull(): Int? = this?.roundToInt()?.takeIf { it > 0 }
+private fun JsonObject.text(key: String): String? =
+    (this[key] as? JsonPrimitive)?.contentOrNull?.replace(whitespace, " ")?.trim()?.ifEmpty { null }
 
-private fun String?.notBlankOrNull(): String? = this?.takeIf { it.isNotBlank() }
+/** Liest ein Gericht. null, wenn ID oder Name fehlen. */
+fun JsonObject.toRecipeDetail(): RecipeDetail? {
+    val id = text("idMeal")?.toIntOrNull() ?: return null
+    val title = text("strMeal") ?: return null
+    val ingredients = (1..MAX_INGREDIENTS).mapNotNull { index ->
+        val name = text("strIngredient$index") ?: return@mapNotNull null
+        Ingredient(name = name, measure = text("strMeasure$index").orEmpty())
+    }
+    val instructions = (this["strInstructions"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+    return RecipeDetail(
+        id = id,
+        title = title,
+        imageUrl = text("strMealThumb"),
+        category = text("strCategory"),
+        area = text("strArea"),
+        ingredients = ingredients,
+        steps = splitSteps(instructions),
+        sourceUrl = text("strSource"),
+        videoUrl = text("strYoutube"),
+    )
+}
 
-fun RecipeSummaryDto.toDomain() = RecipeSummary(
-    id = id,
-    title = title.singleLine(),
-    imageUrl = image.notBlankOrNull(),
-    readyInMinutes = readyInMinutes.positiveOrNull(),
-    servings = servings.positiveOrNull(),
-)
+/** Liest einen Listeneintrag. Filterergebnisse nennen ihre Kategorie nicht, dann gilt [fallbackCategory]. */
+fun JsonObject.toRecipeSummary(fallbackCategory: String? = null): RecipeSummary? {
+    val id = text("idMeal")?.toIntOrNull() ?: return null
+    val title = text("strMeal") ?: return null
+    return RecipeSummary(
+        id = id,
+        title = title,
+        imageUrl = text("strMealThumb"),
+        category = text("strCategory") ?: fallbackCategory,
+        area = text("strArea"),
+    )
+}
 
-fun RecipeInformationDto.toDomain() = RecipeDetail(
-    id = id,
-    title = title.singleLine(),
-    imageUrl = image.notBlankOrNull(),
-    readyInMinutes = readyInMinutes.positiveOrNull(),
-    servings = servings.positiveOrNull(),
-    ingredients = extendedIngredients.map { it.original.singleLine() }.filter { it.isNotEmpty() }.distinct(),
-    steps = analyzedInstructions.flatMap { it.steps }.map { it.step.singleLine() }.filter { it.isNotEmpty() },
-    sourceUrl = sourceUrl.notBlankOrNull(),
-)
+/** Zerlegt die Anleitung in Schritte: ein Schritt je Zeile, ohne Nummerierung. */
+fun splitSteps(instructions: String): List<String> =
+    instructions.split(lineBreak)
+        .map { it.replace(whitespace, " ").trim() }
+        .filterNot { it.isEmpty() || stepLabel.matches(it) }
+        .map { it.replaceFirst(stepPrefix, "") }
+
+fun CategoryDto.toDomain(): Category? =
+    name.trim().takeIf { it.isNotEmpty() }?.let { Category(it, imageUrl?.trim()?.ifEmpty { null }) }
 
 fun RecipeDetail.toEntity(savedAt: Long) = FavoriteEntity(
     id = id,
     title = title,
     imageUrl = imageUrl,
-    readyInMinutes = readyInMinutes,
-    servings = servings,
-    ingredients = ingredients.joinToString("\n"),
+    category = category,
+    area = area,
+    ingredients = ingredients.joinToString("\n") { it.measure + FIELD_SEPARATOR + it.name },
     steps = steps.joinToString("\n"),
     sourceUrl = sourceUrl,
+    videoUrl = videoUrl,
     savedAt = savedAt,
 )
 
@@ -52,11 +84,14 @@ fun FavoriteEntity.toDetail() = RecipeDetail(
     id = id,
     title = title,
     imageUrl = imageUrl,
-    readyInMinutes = readyInMinutes,
-    servings = servings,
-    ingredients = ingredients.split("\n").filter { it.isNotEmpty() },
-    steps = steps.split("\n").filter { it.isNotEmpty() },
+    category = category,
+    area = area,
+    ingredients = ingredients.lines().filter { it.isNotBlank() }.map { line ->
+        Ingredient(name = line.substringAfter(FIELD_SEPARATOR), measure = line.substringBefore(FIELD_SEPARATOR, ""))
+    },
+    steps = steps.lines().filter { it.isNotBlank() },
     sourceUrl = sourceUrl,
+    videoUrl = videoUrl,
 )
 
-fun FavoriteEntity.toSummary() = RecipeSummary(id, title, imageUrl, readyInMinutes, servings)
+fun FavoriteEntity.toSummary() = RecipeSummary(id, title, imageUrl, category, area)
