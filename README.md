@@ -2,7 +2,7 @@
 
 Was koche ich heute? WeCook sucht passende Rezepte, zeigt Zutaten und Anleitung und speichert, was dir gefällt, auf dem Handy.
 
-![Entdecken, Rezeptliste, Rezeptansicht, Zubereitung und die Rezeptansicht im dunklen Design](bilder/app.jpg)
+![Entdecken, Rezeptliste, Rezeptansicht und Zubereitung in Hell und Dunkel](bilder/app.jpg)
 
 ## Was die App kann
 
@@ -13,6 +13,7 @@ Was koche ich heute? WeCook sucht passende Rezepte, zeigt Zutaten und Anleitung 
 - Zum Kochvideo und zum Originalrezept springen
 - Rezepte als Favorit speichern, wieder entfernen und ohne Internet lesen
 - Helles Design in Leinen und Olivgrün, dunkles in Kerzenlicht
+- Gesetzt in der Schrift Fraunces
 
 ## Zum Projekt
 
@@ -52,6 +53,8 @@ Die Tests unter `app/src/test` laufen ohne Gerät: ViewModels, Repository, Umwan
 4. Tests: `./gradlew testDebugUnitTest`
 
 Die Rezepte kommen über den freien Entwicklerzugang von [TheMealDB](https://www.themealdb.com/api.php) und sind auf Englisch. Für eine Veröffentlichung im Play Store verlangt TheMealDB einen eigenen Zugang.
+
+Die Schrift [Fraunces](https://github.com/undercasetype/Fraunces) steht unter der SIL Open Font License, der Text liegt in [lizenzen/Fraunces-OFL.txt](lizenzen/Fraunces-OFL.txt).
 
 ---
 

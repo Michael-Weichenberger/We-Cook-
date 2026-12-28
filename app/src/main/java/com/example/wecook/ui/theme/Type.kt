@@ -1,16 +1,33 @@
 package com.example.wecook.ui.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.example.wecook.R
 
-// Eine Schrift für alles, wie in einer gedruckten Speisekarte. Große Zeilen sind leicht
-// und eng gesetzt, kleine kräftiger.
-internal val AppFont: FontFamily = FontFamily.Serif
+// Eine Schrift für alles, wie in einer gedruckten Speisekarte: Fraunces. Große Zeilen sind
+// leicht und eng gesetzt, kleine kräftiger. Die Datei enthält alle Strichstärken; ab
+// Android 8 stellt das System die gewünschte ein, davor gilt die normale Stärke.
+@OptIn(ExperimentalTextApi::class)
+private fun fraunces(weight: FontWeight) = Font(
+    resId = R.font.fraunces,
+    weight = weight,
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)),
+)
+
+internal val AppFont: FontFamily = FontFamily(
+    fraunces(FontWeight.Normal),
+    fraunces(FontWeight.Medium),
+    fraunces(FontWeight.SemiBold),
+    fraunces(FontWeight.Bold),
+)
 
 private fun style(size: Int, line: Int, weight: FontWeight, tracking: TextUnit = 0.em) = TextStyle(
     fontFamily = AppFont,
