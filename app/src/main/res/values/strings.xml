@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WeCook</string>
+
+    <string name="nav_discover">Entdecken</string>
+    <string name="nav_favorites">Favoriten</string>
+
+    <string name="discover_title">Was kochst du heute?</string>
+    <string name="discover_search_hint">Rezept oder Zutat suchen</string>
+    <string name="discover_clear_search">Suchtext löschen</string>
+    <string name="discover_suggestions">Vorschläge für dich</string>
+    <string name="discover_results">Treffer</string>
+    <string name="discover_empty_title">Nichts gefunden</string>
+    <string name="discover_empty_body">Versuch es mit einem anderen Begriff oder nimm einen Filter heraus.</string>
+    <string name="discover_joke_title">Küchenwitz</string>
+    <string name="discover_joke_next">Neuer Witz</string>
+
+    <string name="cuisine_italian">Italienisch</string>
+    <string name="cuisine_asian">Asiatisch</string>
+    <string name="cuisine_mexican">Mexikanisch</string>
+    <string name="cuisine_mediterranean">Mediterran</string>
+    <string name="cuisine_indian">Indisch</string>
+    <string name="cuisine_german">Deutsch</string>
+    <string name="cuisine_french">Französisch</string>
+    <string name="diet_vegetarian">Vegetarisch</string>
+    <string name="diet_vegan">Vegan</string>
+    <string name="diet_gluten_free">Glutenfrei</string>
+    <string name="filter_quick">Bis %1$d Min.</string>
+
+    <string name="recipe_minutes">%1$d Min.</string>
+    <string name="recipe_servings">Portionen: %1$d</string>
+
+    <string name="detail_back">Zurück</string>
+    <string name="detail_add_favorite">Als Favorit speichern</string>
+    <string name="detail_remove_favorite">Aus Favoriten entfernen</string>
+    <string name="detail_ingredients">Zutaten</string>
+    <string name="detail_steps">Zubereitung</string>
+    <string name="detail_no_ingredients">Für dieses Rezept sind keine Zutaten hinterlegt.</string>
+    <string name="detail_no_steps">Für dieses Rezept ist keine Anleitung hinterlegt.</string>
+    <string name="detail_open_source">Originalrezept öffnen</string>
+    <string name="detail_saved">Als Favorit gespeichert</string>
+    <string name="detail_removed">Aus Favoriten entfernt</string>
+
+    <string name="favorites_title">Favoriten</string>
+    <string name="favorites_empty_title">Noch keine Favoriten</string>
+    <string name="favorites_empty_body">Tippe bei einem Rezept auf das Herz. Gespeicherte Rezepte kannst du auch ohne Internet lesen.</string>
+    <string name="favorites_empty_action">Rezepte entdecken</string>
+    <string name="favorites_remove">%1$s aus Favoriten entfernen</string>
+    <string name="favorites_removed">%1$s entfernt</string>
+    <string name="favorites_undo">Rückgängig</string>
+
+    <string name="error_title">Das hat nicht geklappt</string>
+    <string name="error_api_key">Der Spoonacular-Schlüssel fehlt oder ist ungültig. Trage ihn in local.properties ein und baue die App neu.</string>
+    <string name="error_quota">Das Tageskontingent bei Spoonacular ist aufgebraucht. Morgen geht es weiter.</string>
+    <string name="error_no_connection">Keine Verbindung. Prüfe dein Internet und versuch es noch einmal.</string>
+    <string name="error_not_found">Dieses Rezept gibt es nicht mehr.</string>
+    <string name="error_unknown">Spoonacular hat unerwartet geantwortet. Versuch es später noch einmal.</string>
+    <string name="action_retry">Noch einmal versuchen</string>
+</resources>
