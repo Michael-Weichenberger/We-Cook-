@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -53,11 +54,12 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.wecook.R
+import com.example.wecook.ui.components.Atmosphere
 import com.example.wecook.ui.detail.DetailScreen
 import com.example.wecook.ui.detail.DetailViewModel
 import com.example.wecook.ui.discover.DiscoverScreen
 import com.example.wecook.ui.favorites.FavoritesScreen
-import com.example.wecook.ui.theme.LocalAccentColors
+import com.example.wecook.ui.theme.Brand
 
 private const val RECIPE_ROUTE = "recipe"
 
@@ -89,11 +91,11 @@ fun WeCookApp() {
     // Während die Leiste ausblendet, zeigt sie weiter das zuletzt gewählte Ziel.
     val lastTopLevel = remember { mutableStateOf(TopLevelDestination.DISCOVER) }
     SideEffect { currentTopLevel?.let { lastTopLevel.value = it } }
-    val background = MaterialTheme.colorScheme.background
 
     // Die Fläche setzt Grund und Textfarbe für alles darunter.
-    Surface(modifier = Modifier.fillMaxSize(), color = background) {
+    Surface(modifier = Modifier.fillMaxSize(), color = Brand.Night, contentColor = Brand.Text) {
     Box(Modifier.fillMaxSize()) {
+        Atmosphere()
         NavHost(
             navController = navController,
             startDestination = TopLevelDestination.DISCOVER.route,
@@ -132,7 +134,7 @@ fun WeCookApp() {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, background)))
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Brand.Night)))
                     .navigationBarsPadding()
                     .padding(top = 20.dp, bottom = 12.dp),
                 contentAlignment = Alignment.Center,
@@ -147,21 +149,19 @@ fun WeCookApp() {
     }
 }
 
-/** Die Leiste als Pille, die über dem Inhalt schwebt. Das gewählte Ziel ist hell gefüllt. */
+/** Die Leiste als Pille aus dunklem Glas, die über dem Inhalt schwebt. Das gewählte Ziel leuchtet in Kupfer. */
 @Composable
 private fun FloatingNavigationBar(
     current: TopLevelDestination,
     onSelect: (TopLevelDestination) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val accents = LocalAccentColors.current
     Surface(
-        modifier = modifier,
+        modifier = modifier.shadow(24.dp, CircleShape),
         shape = CircleShape,
-        color = accents.bar,
-        contentColor = accents.onBar,
-        border = BorderStroke(1.dp, accents.onBar.copy(alpha = 0.14f)),
-        shadowElevation = 10.dp,
+        color = Color(0xF21B110B),
+        contentColor = Brand.Text,
+        border = BorderStroke(1.dp, Brush.linearGradient(listOf(Color(0x55FFFFFF), Color(0x14FFFFFF)))),
     ) {
         Row(
             modifier = Modifier
@@ -171,18 +171,14 @@ private fun FloatingNavigationBar(
         ) {
             TopLevelDestination.entries.forEach { destination ->
                 val selected = destination == current
-                val container by animateColorAsState(
-                    targetValue = if (selected) accents.barSelected else Color.Transparent,
-                    label = "container",
-                )
                 val content by animateColorAsState(
-                    targetValue = if (selected) accents.onBarSelected else accents.onBar,
+                    targetValue = if (selected) Brand.OnCopper else Brand.Text,
                     label = "content",
                 )
                 Row(
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(container)
+                        .then(if (selected) Modifier.background(Brand.CopperBrush) else Modifier)
                         .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(destination) })
                         .padding(horizontal = 20.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,

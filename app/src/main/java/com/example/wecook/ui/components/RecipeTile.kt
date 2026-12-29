@@ -3,6 +3,7 @@ package com.example.wecook.ui.components
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -22,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -30,8 +32,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
@@ -39,6 +41,7 @@ import com.example.wecook.R
 import com.example.wecook.data.model.RecipeSummary
 import com.example.wecook.data.remote.MealImageSize
 import com.example.wecook.data.remote.mealImageUrl
+import com.example.wecook.ui.theme.Brand
 
 /** Foto, das weich einblendet. Solange es lädt oder wenn es fehlt, steht dort eine ruhige Fläche. */
 @Composable
@@ -106,8 +109,9 @@ fun PhotoButton(
         onClick = onClick,
         modifier = modifier.size(48.dp),
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.background.copy(alpha = 0.94f),
-        contentColor = if (highlighted) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurface,
+        color = Color(0x8C0E0805),
+        contentColor = if (highlighted) Brand.Copper else Color.White,
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
@@ -138,15 +142,16 @@ fun RecipeTile(
 ) {
     Column(
         modifier = modifier
-            .clip(MaterialTheme.shapes.small)
+            .clip(MaterialTheme.shapes.medium)
             .clickable(onClick = onClick),
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(photoAspectRatio)
-                .clip(MaterialTheme.shapes.small)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                .clip(MaterialTheme.shapes.medium)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .rim(MaterialTheme.shapes.medium),
         ) {
             RemoteImage(
                 url = mealImageUrl(recipe.imageUrl, MealImageSize.MEDIUM),
@@ -154,7 +159,7 @@ fun RecipeTile(
             )
             overlay()
         }
-        Column(Modifier.padding(top = 10.dp, bottom = 6.dp)) {
+        Column(Modifier.padding(start = 4.dp, top = 12.dp, end = 4.dp, bottom = 6.dp)) {
             Text(
                 text = recipe.title,
                 style = MaterialTheme.typography.titleMedium,
@@ -179,10 +184,9 @@ fun RecipeTile(
 @Composable
 fun Wordmark(modifier: Modifier = Modifier) {
     val name = stringResource(R.string.app_name)
-    val accent = MaterialTheme.colorScheme.tertiary
     Text(
         text = buildAnnotatedString {
-            withStyle(SpanStyle(color = accent)) { append(name.take(2)) }
+            withStyle(SpanStyle(brush = Brand.CopperBrush)) { append(name.take(2)) }
             append(name.drop(2))
         },
         modifier = modifier,

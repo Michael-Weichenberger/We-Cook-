@@ -1,6 +1,5 @@
 package com.example.wecook.ui.favorites
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,9 +7,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -20,7 +19,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -40,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.wecook.R
+import com.example.wecook.ui.components.AccentTitle
 import com.example.wecook.ui.components.FloatingBarClearance
 import com.example.wecook.ui.components.LoadingView
 import com.example.wecook.ui.components.MessageView
@@ -65,7 +64,6 @@ fun FavoritesScreen(
     Box(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding(),
     ) {
         when {
@@ -135,7 +133,10 @@ private fun Title(count: Int?, modifier: Modifier = Modifier.padding(horizontal 
     Column(modifier.padding(top = 16.dp, bottom = 8.dp)) {
         Wordmark()
         Spacer(Modifier.height(28.dp))
-        Text(text = stringResource(R.string.favorites_title), style = MaterialTheme.typography.displaySmall)
+        AccentTitle(
+            lead = stringResource(R.string.favorites_title_lead),
+            accent = stringResource(R.string.favorites_title),
+        )
         if (count != null) {
             Spacer(Modifier.height(6.dp))
             Text(
@@ -143,8 +144,7 @@ private fun Title(count: Int?, modifier: Modifier = Modifier.padding(horizontal 
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(16.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Spacer(Modifier.height(12.dp))
         }
     }
 }
