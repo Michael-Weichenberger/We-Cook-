@@ -18,19 +18,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -67,15 +66,19 @@ import com.example.wecook.data.model.RecipeDetail
 import com.example.wecook.data.remote.MealImageSize
 import com.example.wecook.data.remote.ingredientImageUrl
 import com.example.wecook.data.remote.mealImageUrl
+import com.example.wecook.ui.components.CopperButton
 import com.example.wecook.ui.components.ErrorView
+import com.example.wecook.ui.components.GlassButton
 import com.example.wecook.ui.components.LoadingView
 import com.example.wecook.ui.components.PhotoButton
 import com.example.wecook.ui.components.RemoteImage
 import com.example.wecook.ui.components.categoryLabel
-import com.example.wecook.ui.theme.LocalAccentColors
+import com.example.wecook.ui.components.glass
+import com.example.wecook.ui.components.rim
+import com.example.wecook.ui.theme.Brand
 import kotlinx.coroutines.launch
 
-private val SheetOverlap = 0.dp
+private val SheetOverlap = 34.dp
 private val SheetPadding = 24.dp
 private val MaxPhotoHeight = 460.dp
 private val TopBarHeight = 64.dp
@@ -92,9 +95,7 @@ fun DetailScreen(
     val removedMessage = stringResource(R.string.detail_removed)
 
     Box(
-        Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+        Modifier.fillMaxSize(),
     ) {
         when (val content = state.content) {
             DetailContent.Loading -> LoadingView()
@@ -173,9 +174,19 @@ private fun RecipeBody(recipe: RecipeDetail) {
                 .verticalScroll(scrollState),
         ) {
             Spacer(Modifier.height(photoHeight - SheetOverlap))
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.background,
+            // Der Bogen ist deckend, hat oben runde Ecken und einen Lichtrand und trägt sein eigenes Glühen.
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(SheetShape)
+                    .background(background)
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Brand.Ember.copy(alpha = 0.22f),
+                            0.35f to Color.Transparent,
+                        ),
+                    )
+                    .rim(SheetShape),
             ) {
                 RecipeSheet(recipe)
             }
@@ -214,9 +225,7 @@ private fun RecipeSheet(recipe: RecipeDetail) {
                 color = colors.onSurfaceVariant,
             )
         }
-        HorizontalDivider(Modifier.padding(horizontal = SheetPadding), color = colors.outlineVariant)
-
-        Column(Modifier.padding(start = SheetPadding, top = 28.dp, end = SheetPadding, bottom = 12.dp)) {
+        Column(Modifier.padding(start = SheetPadding, top = 8.dp, end = SheetPadding, bottom = 16.dp)) {
             Text(text = stringResource(R.string.detail_ingredients), style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(6.dp))
             Text(
@@ -227,13 +236,22 @@ private fun RecipeSheet(recipe: RecipeDetail) {
                 color = colors.onSurfaceVariant,
             )
         }
-        recipe.ingredients.forEachIndexed { index, ingredient ->
-            if (index > 0) HorizontalDivider(Modifier.padding(horizontal = SheetPadding), color = colors.outlineVariant)
-            IngredientRow(
-                ingredient = ingredient,
-                done = index in checked,
-                onToggle = { done -> checked = if (done) checked + index else checked - index },
-            )
+        if (recipe.ingredients.isNotEmpty()) {
+            Column(
+                Modifier
+                    .padding(horizontal = CardInset)
+                    .fillMaxWidth()
+                    .glass(MaterialTheme.shapes.large),
+            ) {
+                recipe.ingredients.forEachIndexed { index, ingredient ->
+                    if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 18.dp), color = Brand.Line)
+                    IngredientRow(
+                        ingredient = ingredient,
+                        done = index in checked,
+                        onToggle = { done -> checked = if (done) checked + index else checked - index },
+                    )
+                }
+            }
         }
         Spacer(Modifier.height(28.dp))
 
@@ -241,31 +259,27 @@ private fun RecipeSheet(recipe: RecipeDetail) {
 
         Column(Modifier.padding(horizontal = SheetPadding, vertical = 28.dp)) {
             recipe.videoUrl?.let { url ->
-                Button(
+                CopperButton(
+                    text = stringResource(R.string.detail_open_video),
                     onClick = { uriHandler.openUri(url) },
                     modifier = Modifier.fillMaxWidth(),
-                    contentPadding = ButtonPadding,
-                ) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.detail_open_video))
-                }
-                Spacer(Modifier.height(10.dp))
+                    icon = Icons.Filled.PlayArrow,
+                )
+                Spacer(Modifier.height(12.dp))
             }
             recipe.sourceUrl?.let { url ->
-                OutlinedButton(
+                GlassButton(
+                    text = stringResource(R.string.detail_open_source),
                     onClick = { uriHandler.openUri(url) },
                     modifier = Modifier.fillMaxWidth(),
-                    contentPadding = ButtonPadding,
-                ) {
-                    Text(stringResource(R.string.detail_open_source))
-                }
+                )
             }
         }
     }
 }
 
-private val ButtonPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp)
+private val CardInset = 16.dp
+private val SheetShape = RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp)
 
 /** Eine Zeile der Zutatenliste. Antippen hakt sie ab. */
 @Composable
@@ -276,7 +290,7 @@ private fun IngredientRow(ingredient: Ingredient, done: Boolean, onToggle: (Bool
         modifier = Modifier
             .fillMaxWidth()
             .toggleable(value = done, role = Role.Checkbox, onValueChange = onToggle)
-            .padding(horizontal = SheetPadding, vertical = 12.dp),
+            .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RemoteImage(
@@ -285,7 +299,7 @@ private fun IngredientRow(ingredient: Ingredient, done: Boolean, onToggle: (Bool
                 .size(40.dp)
                 .alpha(fade)
                 .clip(CircleShape)
-                .background(colors.surfaceContainerLow)
+                .background(Color.White.copy(alpha = 0.10f))
                 .padding(5.dp),
             contentScale = ContentScale.Fit,
         )
@@ -309,25 +323,28 @@ private fun IngredientRow(ingredient: Ingredient, done: Boolean, onToggle: (Bool
     }
 }
 
-/** Die Zubereitung steht in einem Farbblock über die ganze Breite. */
+/** Die Zubereitung steht auf einer eigenen Glasfläche, die Schrittnummern leuchten in Kupfer. */
 @Composable
 private fun StepsBlock(steps: List<String>) {
-    val accents = LocalAccentColors.current
-    Surface(modifier = Modifier.fillMaxWidth(), color = accents.block, contentColor = accents.onBlock) {
-        Column(Modifier.padding(horizontal = SheetPadding, vertical = 36.dp)) {
-            Text(text = stringResource(R.string.detail_steps), style = MaterialTheme.typography.headlineLarge)
-            Spacer(Modifier.height(20.dp))
+    Box(
+        Modifier
+            .padding(horizontal = CardInset)
+            .fillMaxWidth()
+            .glass(MaterialTheme.shapes.extraLarge, strength = 0.8f),
+    ) {
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 28.dp)) {
+            Text(text = stringResource(R.string.detail_steps), style = MaterialTheme.typography.headlineMedium)
+            Spacer(Modifier.height(16.dp))
             if (steps.isEmpty()) {
                 Text(text = stringResource(R.string.detail_no_steps), style = MaterialTheme.typography.bodyLarge)
             }
             steps.forEachIndexed { index, step ->
-                HorizontalDivider(color = accents.onBlock.copy(alpha = 0.18f))
+                HorizontalDivider(color = Brand.Line)
                 Row(Modifier.padding(vertical = 18.dp)) {
                     Text(
                         text = (index + 1).toString(),
-                        modifier = Modifier.width(44.dp),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = accents.blockAccent,
+                        modifier = Modifier.width(40.dp),
+                        style = MaterialTheme.typography.headlineMedium.copy(brush = Brand.CopperBrush),
                     )
                     Text(
                         text = step,

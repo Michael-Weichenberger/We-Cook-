@@ -1,7 +1,7 @@
 package com.example.wecook.ui.discover
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -31,7 +32,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,11 +44,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -60,6 +63,8 @@ import com.example.wecook.data.model.Category
 import com.example.wecook.data.model.RecipeSummary
 import com.example.wecook.data.remote.MealImageSize
 import com.example.wecook.data.remote.mealImageUrl
+import com.example.wecook.ui.components.AccentTitle
+import com.example.wecook.ui.components.Chip
 import com.example.wecook.ui.components.ErrorView
 import com.example.wecook.ui.components.FloatingBarClearance
 import com.example.wecook.ui.components.MessageView
@@ -68,14 +73,15 @@ import com.example.wecook.ui.components.RecipeTile
 import com.example.wecook.ui.components.RemoteImage
 import com.example.wecook.ui.components.Wordmark
 import com.example.wecook.ui.components.categoryLabel
+import com.example.wecook.ui.components.glass
 import com.example.wecook.ui.components.recipeOrigin
+import com.example.wecook.ui.components.rim
 import com.example.wecook.ui.components.shimmer
-import com.example.wecook.ui.theme.LocalAccentColors
+import com.example.wecook.ui.theme.Brand
 
 private val ScreenPadding = 20.dp
 private val StateHeight = 320.dp
-private val HighlightOverlap = 64.dp
-private const val HIGHLIGHT_RATIO = 1.05f
+private const val HIGHLIGHT_RATIO = 0.92f
 
 /** Lässt ein Element links und rechts über den Rand der Liste hinausragen. */
 private fun Modifier.bleed(amount: Dp) = layout { measurable, constraints ->
@@ -84,13 +90,6 @@ private fun Modifier.bleed(amount: Dp) = layout { measurable, constraints ->
         constraints.copy(minWidth = constraints.minWidth + extra, maxWidth = constraints.maxWidth + extra),
     )
     layout(placeable.width - extra, placeable.height) { placeable.place(-extra / 2, 0) }
-}
-
-/** Schiebt ein Element nach oben über das vorige, ohne darunter eine Lücke zu lassen. */
-private fun Modifier.pullUp(amount: Dp) = layout { measurable, constraints ->
-    val placeable = measurable.measure(constraints)
-    val up = amount.roundToPx()
-    layout(placeable.width, (placeable.height - up).coerceAtLeast(0)) { placeable.place(0, -up) }
 }
 
 /** Wechselnde Höhen geben dem Raster Rhythmus. */
@@ -110,7 +109,6 @@ fun DiscoverScreen(
         columns = StaggeredGridCells.Adaptive(minSize = 156.dp),
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding(),
         contentPadding = PaddingValues(start = ScreenPadding, top = 16.dp, end = ScreenPadding, bottom = bottomClearance),
         verticalItemSpacing = 22.dp,
@@ -136,9 +134,9 @@ fun DiscoverScreen(
                 if (highlight == null) {
                     Box(
                         Modifier
-                            .bleed(ScreenPadding)
                             .fillMaxWidth()
                             .aspectRatio(HIGHLIGHT_RATIO)
+                            .clip(MaterialTheme.shapes.extraLarge)
                             .shimmer(),
                     )
                 } else {
@@ -146,7 +144,6 @@ fun DiscoverScreen(
                         recipe = highlight,
                         onClick = { onRecipeClick(highlight.id) },
                         onShuffle = viewModel::shuffleHighlight,
-                        modifier = Modifier.bleed(ScreenPadding),
                     )
                 }
             }
@@ -197,7 +194,10 @@ private fun Header(query: String, onQueryChange: (String) -> Unit) {
     Column {
         Wordmark()
         Spacer(Modifier.height(28.dp))
-        Text(text = stringResource(R.string.discover_title), style = MaterialTheme.typography.displaySmall)
+        AccentTitle(
+            lead = stringResource(R.string.discover_title_lead),
+            accent = stringResource(R.string.discover_title_accent),
+        )
         Spacer(Modifier.height(12.dp))
         Text(
             text = stringResource(R.string.discover_subtitle),
@@ -222,10 +222,14 @@ private fun Header(query: String, onQueryChange: (String) -> Unit) {
             singleLine = true,
             shape = CircleShape,
             colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = colors.surfaceContainerLow,
-                unfocusedContainerColor = colors.surfaceContainerLow,
+                focusedContainerColor = Color.White.copy(alpha = 0.09f),
+                unfocusedContainerColor = Color.White.copy(alpha = 0.07f),
                 focusedBorderColor = colors.primary,
-                unfocusedBorderColor = colors.outline,
+                unfocusedBorderColor = Brand.Line,
+                focusedLeadingIconColor = colors.primary,
+                unfocusedLeadingIconColor = colors.onSurfaceVariant,
+                unfocusedPlaceholderColor = colors.onSurfaceVariant,
+                focusedPlaceholderColor = colors.onSurfaceVariant,
             ),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
@@ -233,7 +237,7 @@ private fun Header(query: String, onQueryChange: (String) -> Unit) {
     }
 }
 
-/** Der Zufallsfund: ein Foto über die ganze Breite, darauf schiebt sich eine farbige Karte. */
+/** Der Zufallsfund: ein großes Foto als Karte, Name und Herkunft liegen im Schatten am unteren Rand. */
 @Composable
 private fun Highlight(
     recipe: RecipeSummary,
@@ -241,57 +245,69 @@ private fun Highlight(
     onShuffle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val accents = LocalAccentColors.current
-    Column(modifier.clickable(onClick = onClick)) {
+    val shape = MaterialTheme.shapes.extraLarge
+    Box(
+        modifier
+            .fillMaxWidth()
+            .aspectRatio(HIGHLIGHT_RATIO)
+            .shadow(28.dp, shape, ambientColor = Brand.Ember, spotColor = Brand.Ember)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clickable(onClick = onClick),
+    ) {
+        RemoteImage(
+            url = mealImageUrl(recipe.imageUrl, MealImageSize.LARGE),
+            modifier = Modifier.matchParentSize(),
+        )
         Box(
             Modifier
-                .fillMaxWidth()
-                .aspectRatio(HIGHLIGHT_RATIO)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        ) {
-            RemoteImage(
-                url = mealImageUrl(recipe.imageUrl, MealImageSize.LARGE),
-                modifier = Modifier.matchParentSize(),
-            )
-            PhotoButton(
-                icon = Icons.Filled.Refresh,
-                contentDescription = stringResource(R.string.discover_highlight_next),
-                onClick = onShuffle,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(16.dp),
-            )
-        }
-        Surface(
+                .matchParentSize()
+                .background(
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        0.42f to Color.Transparent,
+                        1f to Color(0xF20E0805),
+                    ),
+                )
+                .rim(shape),
+        )
+        PhotoButton(
+            icon = Icons.Filled.Refresh,
+            contentDescription = stringResource(R.string.discover_highlight_next),
+            onClick = onShuffle,
             modifier = Modifier
-                .pullUp(HighlightOverlap)
-                .padding(horizontal = ScreenPadding)
-                .fillMaxWidth(),
-            shape = MaterialTheme.shapes.large,
-            color = accents.block,
-            contentColor = accents.onBlock,
+                .align(Alignment.TopEnd)
+                .padding(16.dp),
+        )
+        Column(
+            Modifier
+                .align(Alignment.BottomStart)
+                .padding(22.dp),
         ) {
-            Column(Modifier.padding(horizontal = 22.dp, vertical = 20.dp)) {
+            Text(
+                text = stringResource(R.string.discover_highlight),
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(Brand.CopperBrush)
+                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                style = MaterialTheme.typography.labelMedium,
+                color = Brand.OnCopper,
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = recipe.title,
+                style = MaterialTheme.typography.headlineLarge,
+                color = Color.White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            recipeOrigin(recipe.area, recipe.category)?.let { origin ->
+                Spacer(Modifier.height(4.dp))
                 Text(
-                    text = stringResource(R.string.discover_highlight),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = accents.blockAccent,
+                    text = origin,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.White.copy(alpha = 0.78f),
                 )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = recipe.title,
-                    style = MaterialTheme.typography.headlineMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                recipeOrigin(recipe.area, recipe.category)?.let { origin ->
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = origin,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = accents.onBlock.copy(alpha = 0.78f),
-                    )
-                }
             }
         }
     }
@@ -322,40 +338,36 @@ private fun CategoryRow(
 @Composable
 private fun CategoryPill(label: String, selected: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Surface(
-        selected = selected,
-        onClick = onClick,
-        shape = CircleShape,
-        color = if (selected) colors.primary else Color.Transparent,
-        contentColor = if (selected) colors.onPrimary else colors.onSurface,
-        border = if (selected) null else BorderStroke(1.dp, colors.outline),
-    ) {
-        Text(
-            text = label,
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
-            style = MaterialTheme.typography.labelLarge,
-        )
-    }
+    Text(
+        text = label,
+        modifier = Modifier
+            .then(
+                if (selected) {
+                    Modifier
+                        .clip(CircleShape)
+                        .background(Brand.CopperBrush)
+                        .border(1.dp, Color.White.copy(alpha = 0.40f), CircleShape)
+                } else {
+                    Modifier.glass(CircleShape)
+                },
+            )
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 11.dp),
+        style = MaterialTheme.typography.labelLarge,
+        color = if (selected) Brand.OnCopper else colors.onSurface,
+    )
 }
 
 @Composable
 private fun SectionTitle(title: String, count: Int) {
-    Column(Modifier.padding(top = 10.dp)) {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 20.dp),
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            Text(text = title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
-            Text(
-                text = pluralStringResource(R.plurals.recipe_count, count, count),
-                modifier = Modifier.padding(bottom = 3.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.tertiary,
-            )
-        }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text = title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+        Chip(text = pluralStringResource(R.plurals.recipe_count, count, count))
     }
 }
 
@@ -367,7 +379,7 @@ private fun SkeletonTile(photoAspectRatio: Float) {
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(photoAspectRatio)
-                .clip(MaterialTheme.shapes.small)
+                .clip(MaterialTheme.shapes.medium)
                 .shimmer(),
         )
         Spacer(Modifier.height(12.dp))

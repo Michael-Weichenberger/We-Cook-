@@ -5,7 +5,8 @@
     <string name="nav_discover">Entdecken</string>
     <string name="nav_favorites">Favoriten</string>
 
-    <string name="discover_title">Was kochst du heute?</string>
+    <string name="discover_title_lead">"Was kochst du "</string>
+    <string name="discover_title_accent">heute?</string>
     <string name="discover_subtitle">Such dir ein Gericht aus oder nimm, was der Zufall auftischt.</string>
     <string name="discover_search_hint">Gericht suchen, z. B. Curry</string>
     <string name="discover_clear_search">Suchtext löschen</string>
@@ -56,6 +57,7 @@
     <string name="detail_saved">Als Favorit gespeichert</string>
     <string name="detail_removed">Aus Favoriten entfernt</string>
 
+    <string name="favorites_title_lead">"Deine "</string>
     <string name="favorites_title">Favoriten</string>
     <string name="favorites_empty_title">Noch keine Favoriten</string>
     <string name="favorites_empty_body">Tippe bei einem Rezept auf das Herz. Gespeicherte Rezepte kannst du auch ohne Internet lesen.</string>

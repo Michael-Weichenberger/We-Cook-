@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Nur für das Startfenster. Farben und Schrift kommen aus dem Compose-Theme. -->
-    <style name="Theme.WeCook" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">#FFF8F3</item>
+    <style name="Theme.WeCook" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#100906</item>
     </style>
 </resources>
